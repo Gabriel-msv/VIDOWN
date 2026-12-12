@@ -10,7 +10,7 @@ Este procedimento publica o ViDown em um servidor Linux com Docker Compose. O se
 - Pelo menos 2 vCPU, 4 GB de RAM e espaço em disco persistente. Para downloads 4K simultâneos, prefira mais CPU, memória e armazenamento.
 - Portas TCP 80 e 443 liberadas no firewall do provedor e no firewall do sistema.
 
-Os arquivos podem chegar a 2 GB por tarefa. Dimensione o disco considerando downloads simultâneos, retenção de 24 horas e margem livre. O ViDown recusa novas tarefas quando há menos de 512 MB livres, mas esse limite não substitui o dimensionamento correto do servidor.
+Os arquivos podem chegar a 2 GB por tarefa. Dimensione o disco considerando downloads simultâneos, retenção de 24 horas e margem livre. O ViDown recusa novas tarefas quando o espaço livre fica abaixo de duas vezes o limite configurado de arquivo, mais 512 MB de margem. Esse bloqueio não substitui o dimensionamento correto do servidor.
 
 ## 2. Configure o DNS
 
