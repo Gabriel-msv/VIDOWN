@@ -17,4 +17,7 @@ def cleanup_expired_downloads(now: float | None = None) -> int:
                 removed += 1
         except FileNotFoundError:
             continue
+        except OSError:
+            # A file may be in use during a deployment or a concurrent cleanup pass.
+            continue
     return removed
