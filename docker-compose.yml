@@ -1,7 +1,6 @@
 services:
   web:
     build: .
-    container_name: vidown-web
     command:
       - uvicorn
       - app.main:app
@@ -16,12 +15,12 @@ services:
     environment: &vidown-environment
       VIDOWN_DATA_DIR: /app/data
       VIDOWN_REDIS_URL: redis://redis:6379/0
-      VIDOWN_MAX_ACTIVE_JOBS: ${VIDOWN_MAX_ACTIVE_JOBS:-2}
       VIDOWN_MAX_QUEUE_SIZE: ${VIDOWN_MAX_QUEUE_SIZE:-30}
       VIDOWN_MAX_DOWNLOADS_PER_DAY: ${VIDOWN_MAX_DOWNLOADS_PER_DAY:-10}
       VIDOWN_MAX_INSPECTIONS_PER_HOUR: ${VIDOWN_MAX_INSPECTIONS_PER_HOUR:-30}
-      VIDOWN_JOB_TIMEOUT_SECONDS: ${VIDOWN_JOB_TIMEOUT_SECONDS:-1800}
+      VIDOWN_JOB_TIMEOUT_SECONDS: ${VIDOWN_JOB_TIMEOUT_SECONDS:-3600}
       VIDOWN_JOB_RETENTION_SECONDS: ${VIDOWN_JOB_RETENTION_SECONDS:-86400}
+      VIDOWN_MAX_FILESIZE_MB: ${VIDOWN_MAX_FILESIZE_MB:-2048}
     volumes:
       - vidown-data:/app/data
     depends_on:
@@ -37,7 +36,6 @@ services:
 
   worker:
     build: .
-    container_name: vidown-worker
     command: ["python", "-m", "app.worker"]
     environment: *vidown-environment
     volumes:
@@ -47,10 +45,11 @@ services:
         condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 2m
+    deploy:
+      replicas: ${VIDOWN_WORKER_REPLICAS:-2}
 
   redis:
     image: redis:7-alpine
-    container_name: vidown-redis
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis-data:/data
@@ -63,7 +62,6 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: vidown-caddy
     environment:
       VIDOWN_DOMAIN: ${VIDOWN_DOMAIN:-localhost}
     ports:
