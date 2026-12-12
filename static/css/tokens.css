@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1013;
+  --panel: rgba(18, 27, 31, .88);
+  --panel-soft: #141f23;
+  --line: rgba(184, 210, 204, .12);
+  --text: #edf4ef;
+  --muted: #8e9d99;
+  --accent: #c1f36a;
+  --accent-strong: #a9e94c;
+  --danger: #ff8c83;
+  --font: 'Manrope', system-ui, sans-serif;
+  --mono: 'DM Mono', monospace;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; }
+button, a, input, select { outline-color: var(--accent); }
+::selection { color: #10170b; background: var(--accent); }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
