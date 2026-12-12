@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1013">
+  <meta name="description" content="Analise, recorte e salve vídeos públicos em formatos e qualidades diferentes.">
+  <title>ViDown — baixe só o que importa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/responsive.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="topbar shell">
+    <a class="brand" href="/" aria-label="ViDown início">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span>vi<span class="brand-light">down</span></span>
+    </a>
+    <div class="topbar-meta"><span class="status-dot"></span> PROCESSAMENTO LOCAL</div>
+  </header>
+
+  <main class="shell main-content">
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> SEU VÍDEO, DO SEU JEITO</div>
+      <h1>Baixe só o<br><span>que importa.</span></h1>
+      <p class="hero-copy">Escolha a qualidade, o formato e até o trecho exato. Sem complicação: cole o link e deixe o ViDown cuidar do resto.</p>
+      <div class="platforms" aria-label="Plataformas compatíveis">
+        <span class="platform-chip"><i class="platform-icon youtube">▶</i> YouTube</span>
+        <span class="platform-chip"><i class="platform-icon tiktok">♪</i> TikTok</span>
+        <span class="platform-chip"><i class="platform-icon instagram">◎</i> Instagram</span>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Ferramenta de download">
+      <div class="step-heading"><span class="step-number">01</span><div><h2>Encontre seu vídeo</h2><p>Cole o link de um vídeo público ou autorizado.</p></div></div>
+      <form id="inspect-form" class="url-form">
+        <label class="sr-only" for="video-url">Link do vídeo</label>
+        <div class="url-input-wrap"><span class="link-icon" aria-hidden="true">↗</span><input id="video-url" name="url" type="url" placeholder="https://..." autocomplete="url" required maxlength="2048"><button class="clear-url" type="button" id="clear-url" aria-label="Limpar link">×</button></div>
+        <button class="button button-primary" id="inspect-button" type="submit"><span>Analisar vídeo</span><b aria-hidden="true">↗</b></button>
+      </form>
+      <p class="inline-message" id="inspect-message" role="status" aria-live="polite"></p>
+
+      <section class="video-preview hidden" id="video-preview" aria-live="polite">
+        <div class="preview-thumb-wrap"><img id="preview-thumb" alt="Miniatura do vídeo"><span class="preview-duration" id="preview-duration">--:--</span></div>
+        <div class="preview-info"><span class="preview-platform" id="preview-platform">VÍDEO ENCONTRADO</span><h3 id="preview-title"></h3><p id="preview-uploader"></p></div>
+        <span class="preview-check" aria-label="Vídeo analisado">✓</span>
+      </section>
+
+      <form id="download-form" class="settings hidden">
+        <div class="step-heading settings-heading"><span class="step-number">02</span><div><h2>Configure seu arquivo</h2><p>Escolha como o vídeo deve ser salvo.</p></div></div>
+        <div class="settings-grid">
+          <div class="field-group"><label for="quality">QUALIDADE</label><div class="select-wrap"><select id="quality" name="quality"><option value="best">Melhor disponível</option><option value="2160p">4K · 2160p</option><option value="1440p">QHD · 1440p</option><option value="1080p">Full HD · 1080p</option><option value="720p">HD · 720p</option><option value="480p">SD · 480p</option><option value="360p">360p</option></select><span>⌄</span></div></div>
+          <div class="field-group"><label for="output-format">FORMATO</label><div class="select-wrap"><select id="output-format" name="output_format"><option value="mp4">MP4 · Vídeo</option><option value="mkv">MKV · Vídeo</option><option value="webm">WEBM · Vídeo</option><option value="mp3">MP3 · Áudio</option><option value="m4a">M4A · Áudio</option></select><span>⌄</span></div></div>
+        </div>
+
+        <div class="crop-panel">
+          <label class="toggle-row" for="crop-enabled"><span class="toggle-copy"><strong>Recortar vídeo</strong><small>Baixe somente uma parte do conteúdo.</small></span><span class="switch"><input id="crop-enabled" type="checkbox"><span class="switch-track"></span></span></label>
+          <div class="crop-fields hidden" id="crop-fields">
+            <div class="field-group"><label for="clip-start">INÍCIO <small>(segundos)</small></label><input id="clip-start" type="number" min="0" step="0.1" placeholder="0"></div>
+            <span class="range-separator">até</span>
+            <div class="field-group"><label for="clip-end">FIM <small>(segundos)</small></label><input id="clip-end" type="number" min="0.1" step="0.1" placeholder="30"></div>
+            <p class="crop-hint">O trecho pode ter até 60 minutos. O corte pode ser ajustado aos keyframes do vídeo.</p>
+          </div>
+        </div>
+
+        <button class="button button-download" id="download-button" type="submit"><span>Preparar download</span><b aria-hidden="true">↓</b></button>
+      </form>
+
+      <section class="job-panel hidden" id="job-panel" aria-live="polite">
+        <div class="job-topline"><div><span class="job-label">PROCESSANDO</span><h3 id="job-title">Preparando seu arquivo</h3></div><span class="job-percent" id="job-percent">0%</span></div>
+        <div class="progress-track"><span id="progress-bar"></span></div>
+        <div class="job-details"><span id="job-status">Na fila...</span><span id="job-eta"></span></div>
+        <a class="button button-primary download-result hidden" id="download-result" href="#"><span>Baixar arquivo</span><b aria-hidden="true">↓</b></a>
+        <p class="inline-message error-message hidden" id="job-error" role="alert"></p>
+      </section>
+
+      <div class="fine-print"><span class="lock-icon">⌑</span><span>O processamento acontece neste dispositivo. Use apenas vídeos que você criou ou tem autorização para baixar.</span></div>
+    </section>
+
+    <section class="feature-row" aria-label="Diferenciais">
+      <article><span class="feature-icon">⌁</span><div><strong>Qualidade na sua mão</strong><p>Escolha entre as resoluções disponíveis.</p></div></article>
+      <article><span class="feature-icon">◷</span><div><strong>Corte com precisão</strong><p>Defina o começo e o fim do trecho.</p></div></article>
+      <article><span class="feature-icon">⇩</span><div><strong>Seu arquivo, seu formato</strong><p>Vídeo ou áudio, como preferir.</p></div></article>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>VIDOWN <span class="footer-dot">·</span> 2026</span><span>Feito para salvar o que é seu.</span></footer>
+  <script type="module" src="/static/js/controller.js"></script>
+</body>
+</html>
