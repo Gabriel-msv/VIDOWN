@@ -1,0 +1,15 @@
+services:
+  vidown:
+    build: .
+    container_name: vidown
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      VIDOWN_DATA_DIR: /app/data
+      VIDOWN_MAX_ACTIVE_JOBS: 2
+    volumes:
+      - vidown-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  vidown-data:
