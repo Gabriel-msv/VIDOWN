@@ -88,3 +88,7 @@ h1 span { color: var(--accent); }
 .feature-row strong { font-size: 11px; }.feature-row p { color: var(--muted); font-size: 10px; margin: 5px 0 0; line-height: 1.6; }
 .footer { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 21px 0 27px; color: #62716c; font: 9px var(--mono); letter-spacing: .7px; }
 .footer-dot { color: var(--accent); }
+
+.footer nav { display: flex; align-items: center; gap: 18px; }
+.footer nav a { color: #87968f; text-decoration: none; transition: color .18s ease; }
+.footer nav a:hover { color: var(--accent); }
