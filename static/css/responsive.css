@@ -1,0 +1,22 @@
+@media (max-width: 700px) {
+  .shell { width: min(100% - 30px, 560px); }
+  .topbar { min-height: 72px; }.topbar-meta { font-size: 8px; letter-spacing: .7px; }
+  .hero { padding: 62px 0 32px; } h1 { letter-spacing: -4px; }
+  .hero-copy { font-size: 13px; }
+  .workspace { padding: 23px 18px; border-radius: 18px; }
+  .url-form { grid-template-columns: 1fr; }.button { min-height: 49px; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .feature-row { grid-template-columns: 1fr; gap: 20px; padding-inline: 5px; }
+}
+@media (max-width: 420px) {
+  .shell { width: calc(100% - 24px); }
+  .topbar-meta { font-size: 0; gap: 0; }.status-dot { width: 8px; height: 8px; }
+  .hero { padding-top: 50px; } h1 { font-size: 53px; }
+  .platform-chip { font-size: 10px; }
+  .workspace { padding: 20px 14px; }
+  .video-preview { grid-template-columns: 84px 1fr 22px; gap: 10px; padding: 9px; }
+  .preview-thumb-wrap { width: 84px; height: 62px; }
+  .preview-info h3 { font-size: 11px; }
+  .crop-fields { gap: 8px; }
+  .footer { font-size: 8px; }
+}
