@@ -55,4 +55,3 @@ def public_metadata(info: dict[str, Any]) -> dict[str, Any]:
         "platform": info.get("extractor_key") or info.get("extractor") or "Mídia",
         "qualities": qualities,
     }
-}
