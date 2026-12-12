@@ -6,7 +6,6 @@ from typing import Any
 
 from redis import Redis
 from rq import Queue
-from rq.registry import StartedJobRegistry
 
 from app.config import (
     JOB_RETENTION_SECONDS,
@@ -20,7 +19,7 @@ class JobRegistry:
     """Redis-backed queue and job metadata shared by web and worker processes."""
 
     def __init__(self) -> None:
-        # RQ stores binary serialized job payloads; do not enable decode_responses on this client.
+        # RQ stores binary serialized job payloads; keep this connection in byte mode.
         self.connection = Redis.from_url(REDIS_URL)
         self.text_connection = Redis.from_url(REDIS_URL, decode_responses=True)
         self.queue = Queue(QUEUE_NAME, connection=self.connection, default_timeout=JOB_TIMEOUT_SECONDS)
@@ -29,17 +28,13 @@ class JobRegistry:
         return bool(self.text_connection.ping())
 
     def active_count(self) -> int:
-        started = self.queue.started_job_registry.count
-        return int(self.queue.count) + int(started)
+        return int(self.queue.count) + int(self.queue.started_job_registry.count)
 
     def consume_limit(self, category: str, identity: str, limit: int, window_seconds: int) -> bool:
         """Apply a fixed-window limit without persisting raw client IP addresses."""
         digest = hashlib.sha256(identity.encode("utf-8", errors="ignore")).hexdigest()
         now = datetime.now(timezone.utc)
-        if window_seconds >= 86400:
-            bucket = now.strftime("%Y-%m-%d")
-        else:
-            bucket = now.strftime("%Y-%m-%d-%H")
+        bucket = now.strftime("%Y-%m-%d") if window_seconds >= 86400 else now.strftime("%Y-%m-%d-%H")
         key = f"vidown:limit:{category}:{bucket}:{digest}"
         pipe = self.text_connection.pipeline()
         pipe.incr(key)
@@ -96,7 +91,7 @@ class JobRegistry:
         if not data:
             return None
 
-        # Recover a job whose worker exited unexpectedly instead of leaving it stuck as "downloading".
+        # Recover jobs whose worker exited unexpectedly instead of leaving them stuck.
         rq_job = self.queue.fetch_job(job_id)
         if rq_job is not None:
             rq_status = rq_job.get_status(refresh=True)
