@@ -7,9 +7,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = Path(os.getenv("VIDOWN_DATA_DIR", str(BASE_DIR / "data"))).expanduser().resolve()
 DOWNLOAD_DIR = DATA_DIR / "downloads"
+
+REDIS_URL = os.getenv("VIDOWN_REDIS_URL", "redis://redis:6379/0")
+QUEUE_NAME = os.getenv("VIDOWN_QUEUE_NAME", "vidown-downloads")
 MAX_ACTIVE_JOBS = max(1, int(os.getenv("VIDOWN_MAX_ACTIVE_JOBS", "2")))
-JOB_RETENTION_SECONDS = 24 * 60 * 60
+MAX_QUEUE_SIZE = max(MAX_ACTIVE_JOBS, int(os.getenv("VIDOWN_MAX_QUEUE_SIZE", "30")))
+MAX_DOWNLOADS_PER_DAY = max(1, int(os.getenv("VIDOWN_MAX_DOWNLOADS_PER_DAY", "10")))
+MAX_INSPECTIONS_PER_HOUR = max(1, int(os.getenv("VIDOWN_MAX_INSPECTIONS_PER_HOUR", "30")))
+JOB_TIMEOUT_SECONDS = max(60, int(os.getenv("VIDOWN_JOB_TIMEOUT_SECONDS", "1800")))
+JOB_RETENTION_SECONDS = max(3600, int(os.getenv("VIDOWN_JOB_RETENTION_SECONDS", "86400")))
 MAX_CLIP_SECONDS = 60 * 60
+MAX_SOURCE_DURATION_SECONDS = 2 * 60 * 60
+MAX_FILESIZE_BYTES = 2 * 1024 * 1024 * 1024
 
 ALLOWED_DOMAINS = (
     "youtube.com",
