@@ -11,7 +11,6 @@ from rq.registry import StartedJobRegistry
 from app.config import (
     JOB_RETENTION_SECONDS,
     JOB_TIMEOUT_SECONDS,
-    MAX_QUEUE_SIZE,
     QUEUE_NAME,
     REDIS_URL,
 )
@@ -21,14 +20,16 @@ class JobRegistry:
     """Redis-backed queue and job metadata shared by web and worker processes."""
 
     def __init__(self) -> None:
-        self.connection = Redis.from_url(REDIS_URL, decode_responses=True)
+        # RQ stores binary serialized job payloads; do not enable decode_responses on this client.
+        self.connection = Redis.from_url(REDIS_URL)
+        self.text_connection = Redis.from_url(REDIS_URL, decode_responses=True)
         self.queue = Queue(QUEUE_NAME, connection=self.connection, default_timeout=JOB_TIMEOUT_SECONDS)
 
     def ping(self) -> bool:
-        return bool(self.connection.ping())
+        return bool(self.text_connection.ping())
 
     def active_count(self) -> int:
-        started = StartedJobRegistry(queue=self.queue).count
+        started = self.queue.started_job_registry.count
         return int(self.queue.count) + int(started)
 
     def consume_limit(self, category: str, identity: str, limit: int, window_seconds: int) -> bool:
@@ -40,20 +41,15 @@ class JobRegistry:
         else:
             bucket = now.strftime("%Y-%m-%d-%H")
         key = f"vidown:limit:{category}:{bucket}:{digest}"
-        pipe = self.connection.pipeline()
+        pipe = self.text_connection.pipeline()
         pipe.incr(key)
         pipe.expire(key, window_seconds + 60)
         count, _ = pipe.execute()
         return int(count) <= limit
 
-    def enqueue(
-        self,
-        job_id: str,
-        title: str,
-        request_data: dict[str, Any],
-    ) -> None:
+    def enqueue(self, job_id: str, title: str, request_data: dict[str, Any]) -> None:
         key = self._key(job_id)
-        self.connection.hset(
+        self.text_connection.hset(
             key,
             mapping={
                 "id": job_id,
@@ -66,7 +62,7 @@ class JobRegistry:
                 "file_path": "",
             },
         )
-        self.connection.expire(key, JOB_RETENTION_SECONDS)
+        self.text_connection.expire(key, JOB_RETENTION_SECONDS)
         try:
             self.queue.enqueue(
                 "app.services.downloader.run_download_job",
@@ -79,7 +75,7 @@ class JobRegistry:
                 ttl=JOB_RETENTION_SECONDS,
             )
         except Exception:
-            self.connection.delete(key)
+            self.text_connection.delete(key)
             raise
 
     def update(self, job_id: str, **changes: Any) -> None:
@@ -92,15 +88,25 @@ class JobRegistry:
         }
         if safe_changes:
             key = self._key(job_id)
-            self.connection.hset(key, mapping=safe_changes)
-            self.connection.expire(key, JOB_RETENTION_SECONDS)
+            self.text_connection.hset(key, mapping=safe_changes)
+            self.text_connection.expire(key, JOB_RETENTION_SECONDS)
 
     def get(self, job_id: str) -> dict[str, Any] | None:
-        data = self.connection.hgetall(self._key(job_id))
+        data = self.text_connection.hgetall(self._key(job_id))
         if not data:
             return None
-        for field in ("progress",):
-            data[field] = int(float(data.get(field) or 0))
+
+        # Recover a job whose worker exited unexpectedly instead of leaving it stuck as "downloading".
+        rq_job = self.queue.fetch_job(job_id)
+        if rq_job is not None:
+            rq_status = rq_job.get_status(refresh=True)
+            rq_status_name = getattr(rq_status, "value", str(rq_status))
+            if rq_status_name == "failed" and data.get("status") not in {"completed", "failed"}:
+                data["status"] = "failed"
+                data["error"] = "O processamento foi interrompido. Tente novamente."
+                self.update(job_id, status="failed", error=data["error"])
+
+        data["progress"] = int(float(data.get("progress") or 0))
         for field in ("speed", "eta"):
             try:
                 data[field] = float(data[field]) if data.get(field) else None
