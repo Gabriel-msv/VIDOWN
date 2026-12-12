@@ -19,7 +19,6 @@ jobs:
           --health-retries 10
     env:
       VIDOWN_REDIS_URL: redis://localhost:6379/0
-      VIDOWN_DATA_DIR: ${{ runner.temp }}/vidown-data
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
