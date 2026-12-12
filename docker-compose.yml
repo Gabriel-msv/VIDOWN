@@ -1,15 +1,86 @@
 services:
-  vidown:
+  web:
     build: .
-    container_name: vidown
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
+    container_name: vidown-web
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+      - --forwarded-allow-ips=*
+    expose:
+      - "8000"
+    environment: &vidown-environment
       VIDOWN_DATA_DIR: /app/data
-      VIDOWN_MAX_ACTIVE_JOBS: 2
+      VIDOWN_REDIS_URL: redis://redis:6379/0
+      VIDOWN_MAX_ACTIVE_JOBS: ${VIDOWN_MAX_ACTIVE_JOBS:-2}
+      VIDOWN_MAX_QUEUE_SIZE: ${VIDOWN_MAX_QUEUE_SIZE:-30}
+      VIDOWN_MAX_DOWNLOADS_PER_DAY: ${VIDOWN_MAX_DOWNLOADS_PER_DAY:-10}
+      VIDOWN_MAX_INSPECTIONS_PER_HOUR: ${VIDOWN_MAX_INSPECTIONS_PER_HOUR:-30}
+      VIDOWN_JOB_TIMEOUT_SECONDS: ${VIDOWN_JOB_TIMEOUT_SECONDS:-1800}
+      VIDOWN_JOB_RETENTION_SECONDS: ${VIDOWN_JOB_RETENTION_SECONDS:-86400}
     volumes:
       - vidown-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    build: .
+    container_name: vidown-worker
+    command: ["python", "-m", "app.worker"]
+    environment: *vidown-environment
+    volumes:
+      - vidown-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 2m
+
+  redis:
+    image: redis:7-alpine
+    container_name: vidown-redis
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vidown-caddy
+    environment:
+      VIDOWN_DOMAIN: ${VIDOWN_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   vidown-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
