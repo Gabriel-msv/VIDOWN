@@ -1,74 +1,129 @@
 # ViDown
 
-> Baixe e recorte vídeos públicos ou conteúdos que você tem autorização para salvar.
+> Um site para analisar, recortar e salvar vídeos públicos ou conteúdos que você tem autorização para baixar.
 
-ViDown é uma aplicação web local para analisar links do YouTube, TikTok e Instagram, escolher resolução e formato e baixar um trecho definido por início e fim.
+O ViDown foi preparado para ser **hospedado na internet** e não depende do computador de quem visita o site. A arquitetura de produção usa FastAPI, Redis + RQ, um worker separado para yt-dlp/FFmpeg, volume persistente e Caddy com HTTPS automático.
 
-## Recursos
+## Funcionalidades
 
-- Análise de vídeos públicos do YouTube, TikTok e Instagram, quando o site disponibiliza acesso sem autenticação.
-- Escolha de qualidade: melhor disponível, 2160p, 1440p, 1080p, 720p, 480p ou 360p (limitada ao que a fonte oferece).
-- Saída em MP4, MKV, WEBM, MP3 ou M4A.
-- Recorte por início e fim, com precisão de segundos.
-- Progresso de download, velocidade e estimativa de tempo quando fornecidos pela fonte.
-- Interface responsiva em português.
-- Execução local: o vídeo não é enviado a um serviço de terceiros.
+- YouTube, TikTok e Instagram, conforme compatibilidade e disponibilidade pública da plataforma.
+- Qualidade: melhor disponível, 4K, 1440p, 1080p, 720p, 480p e 360p.
+- MP4, MKV, WEBM, MP3 e M4A.
+- Recorte por início e fim.
+- Fila de downloads, progresso, velocidade e estimativa quando disponíveis.
+- Interface responsiva em português, termos e política de privacidade.
+- Arquivos disponíveis por até 24 horas.
+- Limites de frequência, duração, tamanho e fila para proteger a infraestrutura.
 
-## Requisitos
+## Publicar como site público
 
-- Python 3.11 ou superior.
-- FFmpeg instalado e disponível no `PATH`.
-- Dependências Python listadas em `requirements.txt`.
+O repositório GitHub guarda o código; não é, sozinho, o servidor de downloads. Como o ViDown executa yt-dlp e FFmpeg e precisa guardar arquivos grandes, a implantação de produção usa um **servidor Linux com Docker Compose e armazenamento persistente**.
 
-### Instalação local
+O passo a passo está em [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Resumo:
+
+1. Tenha um servidor Linux com Docker Engine e Docker Compose.
+2. Aponte o DNS do seu domínio para o IP do servidor.
+3. Clone este repositório no servidor.
+4. Copie .env.example para .env e configure VIDOWN_DOMAIN.
+5. Libere as portas TCP 80 e 443 no firewall.
+6. Inicie os serviços:
+
+```bash
+docker compose up -d --build --scale worker=2
+```
+
+7. Verifique https://SEU_DOMINIO/api/health.
+
+O Caddy solicita e renova o certificado HTTPS automaticamente quando o domínio já aponta para o servidor e as portas estão acessíveis. O site ficará em https://SEU_DOMINIO.
+
+> **Importante:** GitHub Pages e hospedagem apenas estática não conseguem executar o backend de downloads. São necessários contêineres, Redis e disco persistente.
+
+## Estrutura da aplicação
+
+```text
+app/                 API, worker e serviços de download
+static/              interface, CSS, JavaScript e páginas legais
+tests/               testes automatizados
+docs/                implantação em servidor público
+Dockerfile           imagem da aplicação
+docker-compose.yml   web, worker, Redis e proxy HTTPS
+Caddyfile            proxy reverso e TLS automático
+```
+
+## Limites padrão
+
+| Recurso | Limite |
+|---|---:|
+| Downloads por IP | 10 por dia |
+| Análises por IP | 30 por hora |
+| Fila de tarefas | 30 |
+| Duração do vídeo | 2 horas |
+| Recorte | 60 minutos |
+| Tamanho do arquivo | 2 GB |
+| Retenção | até 24 horas |
+| Tempo máximo por tarefa | 60 minutos |
+
+Os limites podem ser ajustados no arquivo .env. A capacidade real depende do CPU, memória, espaço em disco e banda do servidor.
+
+## Atualizar uma implantação
+
+No servidor, dentro da pasta do repositório:
+
+```bash
+git pull
+docker compose up -d --build --scale worker=2
+docker compose ps
+```
+
+Ver logs:
+
+```bash
+docker compose logs -f web
+docker compose logs -f worker
+docker compose logs -f redis
+docker compose logs -f caddy
+```
+
+## Desenvolvimento
+
+Para subir todos os serviços em um ambiente Docker:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+O site responde em https://localhost. O certificado local do Caddy pode exigir confiança no navegador.
+
+Para execução Python fora do Docker, instale Python 3.11+, FFmpeg e Redis. Configure VIDOWN_REDIS_URL=redis://localhost:6379/0, instale as dependências e execute a API e o worker em terminais separados:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Abra [http://127.0.0.1:8000](http://127.0.0.1:8000).
-
-### Docker
+Em outro terminal:
 
 ```bash
-docker compose up --build
+source .venv/bin/activate
+python -m app.worker
 ```
 
-A interface ficará disponível em `http://127.0.0.1:8000`. O Compose publica a porta apenas no endereço local.
-
-## Como usar
-
-1. Cole a URL de um vídeo público e clique em **Analisar vídeo**.
-2. Confira o título e selecione a qualidade e o formato.
-3. Para baixar apenas uma parte, habilite **Recortar vídeo** e informe início e fim em segundos.
-4. Clique em **Preparar download** e aguarde o processamento.
-5. Salve o arquivo gerado.
-
-## Limitações
-
-- Cada plataforma muda seus formatos e regras com frequência. Um link pode deixar de funcionar sem aviso.
-- Conteúdos privados, restritos por login, protegidos por DRM ou indisponíveis publicamente não são suportados.
-- O projeto não importa cookies, não solicita senhas e não tenta contornar paywalls, DRM, autenticação ou controles de acesso.
-- Para alguns vídeos, a plataforma pode limitar a qualidade ou impedir a extração. O seletor mostra preferências; a disponibilidade real depende da fonte.
-- A seleção de trecho depende do FFmpeg. Cortes podem ser ajustados a keyframes, então o início/fim pode variar ligeiramente em alguns formatos.
-
-## Uso responsável
-
-Use o ViDown somente com vídeos que você criou, que estão sob licença adequada ou para os quais você recebeu autorização de download. Respeite direitos autorais, privacidade e os termos aplicáveis de cada plataforma. O usuário é responsável por verificar se possui autorização para salvar e reutilizar o material.
-
-## Desenvolvimento
+Execute os testes com:
 
 ```bash
-pip install -r requirements.txt
 pip install pytest
 pytest
 ```
 
-A API oferece `GET /api/health`, `POST /api/inspect`, `POST /api/download`, `GET /api/jobs/{job_id}` e `GET /api/jobs/{job_id}/file`.
+## Uso responsável
+
+Use o ViDown somente com vídeos que você criou, que estão sob licença adequada ou para os quais recebeu autorização. Respeite direitos autorais, privacidade e os termos de cada plataforma. O serviço não acessa conteúdo privado, não importa cookies, não solicita senhas e não contorna DRM, autenticação ou paywalls.
+
+Leia também [Termos de uso](/terms) e [Política de privacidade](/privacy).
 
 ## Licença
 
-MIT. Consulte `LICENSE`.
+MIT. Consulte [LICENSE](LICENSE).
